@@ -132,23 +132,25 @@ const COLORS = [
 ];
 
 function digitSVG(n, color) {
-  return `<svg class="outline" viewBox="0 0 60 70" xmlns="http://www.w3.org/2000/svg">
-    <text x="5" y="62" font-size="66" font-weight="900" fill="none" stroke="${color}" stroke-width="3" font-family="Arial Black, Arial, sans-serif">${n}</text>
+  return `<svg class="outline" viewBox="0 0 90 76" xmlns="http://www.w3.org/2000/svg">
+    <text x="45" y="61" text-anchor="middle" font-size="66" font-weight="900" fill="none" stroke="${color}" stroke-width="3" font-family="Arial Black, Arial, sans-serif">${n}</text>
   </svg>`;
 }
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let actx = null;
 function getACtx() {
-  if (!actx) actx = new AudioCtx();
-  if (actx.state === 'suspended') actx.resume();
-  return actx;
+  if (!AudioCtx) return null;
+  try {
+    if (!actx) actx = new AudioCtx();
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+    return actx;
+  } catch {
+    return null;
+  }
 }
-// Odemkni AudioContext při prvním dotyku/kliku
 function unlockAudio() {
   getACtx();
-  document.removeEventListener('touchstart', unlockAudio);
-  document.removeEventListener('mousedown', unlockAudio);
 }
 document.addEventListener('touchstart', unlockAudio, {once:true});
 document.addEventListener('mousedown', unlockAudio, {once:true});
@@ -156,7 +158,7 @@ document.addEventListener('mousedown', unlockAudio, {once:true});
 function playTones(freqs, type, vol) {
   try {
     const ctx = getACtx();
-    if (ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running') return;
     const t = ctx.currentTime;
     freqs.forEach(([freq, delay, dur]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -195,13 +197,22 @@ function clearGameTimers() {
   msgTimer = null;
 }
 
-function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 function updateMsg() {
   const m = document.getElementById('msg');
   m.style.color = '#333';
-  if (level <= 10) m.innerHTML = 'Přetáhni číslo <strong>' + level + '</strong> na správné místo!';
-  
+  if (level < 10) {
+    m.innerHTML = 'Přetáhni číslo <strong>' + level + '</strong> na správné místo!';
+  } else {
+    m.textContent = 'Poslední kolo! Přetáhni všechna čísla na správná místa.';
+  }
 }
 
 function setMsg(html, color) {
@@ -219,9 +230,7 @@ function buildLevel() {
   document.getElementById('progress-bar').style.width = ((level-1)/10*100) + '%';
   updateMsg();
 
-  const nums = level <= 10
-    ? Array.from({length: level}, (_, i) => i+1)
-    : Array.from({length: 10}, (_, i) => i+1);
+  const nums = Array.from({length: level}, (_, i) => i + 1);
   const shuffled = shuffle([...nums]);
 
   shuffle([...nums]).forEach(n => {
@@ -232,7 +241,11 @@ function buildLevel() {
     slot.style.border = '2.5px dashed ' + c.border;
     slot.innerHTML = digitSVG(n, c.border) +
       `<span class="filled-num" style="color:${c.text}"></span>`;
-    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('over'); });
+    slot.addEventListener('dragover', e => {
+      if (!dragCard || slot.classList.contains('filled')) return;
+      e.preventDefault();
+      slot.classList.add('over');
+    });
     slot.addEventListener('dragleave', () => slot.classList.remove('over'));
     slot.addEventListener('drop', e => { e.preventDefault(); handleDrop(slot); });
     document.getElementById('slots-area').appendChild(slot);
@@ -248,7 +261,17 @@ function buildLevel() {
     card.style.borderColor = c.border;
     card.style.color = c.text;
     card.textContent = n;
-    card.addEventListener('dragstart', () => { dragCard = card; card.classList.add('dragging'); });
+    card.addEventListener('dragstart', e => {
+      if (touchId !== null || card.classList.contains('placed')) {
+        e.preventDefault();
+        return;
+      }
+      unlockAudio();
+      e.dataTransfer.setData('text/plain', card.dataset.num);
+      e.dataTransfer.effectAllowed = 'move';
+      dragCard = card;
+      card.classList.add('dragging');
+    });
     card.addEventListener('dragend', () => { card.classList.remove('dragging'); dragCard = null; });
     card.addEventListener('touchstart', onTouchStart, {passive:false});
     card.addEventListener('touchmove', onTouchMove, {passive:false});
@@ -265,6 +288,7 @@ function handleDrop(slot) {
 
 function checkPlace(card, slot) {
   slot.classList.remove('over');
+  if (!card.isConnected || card.classList.contains('placed') || slot.classList.contains('filled')) return;
   if (card.dataset.num === slot.dataset.num) {
     const n = parseInt(card.dataset.num), c = COLORS[n-1];
     slot.classList.add('filled');
@@ -300,20 +324,26 @@ function nextLevel() {
   level++; buildLevel();
 }
 
+let touchId = null;
+
 function cleanupTouch(){
+  touchId = null;
   if(ghostEl){ghostEl.remove();ghostEl=null;}
   if(touchCard){touchCard.classList.remove('dragging');touchCard=null;}
   document.querySelectorAll('.slot').forEach(s=>s.classList.remove('over'));
   document.querySelectorAll('.card.dragging').forEach(c=>c.classList.remove('dragging'));
 }
-document.addEventListener('touchcancel', cleanupTouch);
+document.addEventListener('touchcancel', e => {
+  if (Array.from(e.changedTouches).some(touch => touch.identifier === touchId)) cleanupTouch();
+});
 window.addEventListener('blur', cleanupTouch);
 function onTouchStart(e) {
   e.preventDefault();
-  cleanupTouch();
+  if (touchId !== null || e.currentTarget.classList.contains('placed')) return;
+  const t = e.changedTouches[0];
+  touchId = t.identifier;
   touchCard = e.currentTarget;
-  if(touchCard.classList.contains('placed')) return;
-  const t = e.touches[0];
+  unlockAudio();
   ghostEl = touchCard.cloneNode(true);
   ghostEl.style.cssText = `position:fixed;width:${touchCard.offsetWidth}px;height:${touchCard.offsetHeight}px;opacity:0.82;z-index:9999;pointer-events:none;border-radius:12px;font-size:29px;font-weight:900;display:flex;align-items:center;justify-content:center;left:${t.clientX-touchCard.offsetWidth/2}px;top:${t.clientY-touchCard.offsetHeight/2}px;background:${touchCard.style.background};border:3px solid ${touchCard.style.borderColor};color:${touchCard.style.color};`;
   document.body.appendChild(ghostEl);
@@ -322,31 +352,38 @@ function onTouchStart(e) {
 
 function onTouchMove(e) {
   e.preventDefault();
-  if (!ghostEl||!touchCard) return;
-  const t = e.touches[0];
+  const t = Array.from(e.changedTouches).find(touch => touch.identifier === touchId);
+  if (!t || !ghostEl || !touchCard) return;
   ghostEl.style.left = (t.clientX - touchCard.offsetWidth/2) + 'px';
   ghostEl.style.top = (t.clientY - touchCard.offsetHeight/2) + 'px';
   document.querySelectorAll('.slot').forEach(s => s.classList.remove('over'));
   const slot = document.elementsFromPoint(t.clientX, t.clientY).find(el => el.classList && el.classList.contains('slot'));
-  if (slot) slot.classList.add('over');
+  if (slot && !slot.classList.contains('filled')) slot.classList.add('over');
 }
 
 function onTouchEnd(e) {
   e.preventDefault();
-  if (ghostEl) { ghostEl.remove(); ghostEl = null; }
-  if (!touchCard) return;
-  touchCard.classList.remove('dragging');
-  const t = e.changedTouches[0];
-  const slot = document.elementsFromPoint(t.clientX, t.clientY).find(el => el.classList && el.classList.contains('slot'));
-  document.querySelectorAll('.slot').forEach(s => s.classList.remove('over'));
-  if (slot) checkPlace(touchCard, slot);
-  touchCard = null;
+  const t = Array.from(e.changedTouches).find(touch => touch.identifier === touchId);
+  if (!t || !touchCard) return;
+  const card = touchCard;
+  const slot = document.elementFromPoint(t.clientX, t.clientY)?.closest('.slot');
+  cleanupTouch();
+  if (slot) checkPlace(card, slot);
 }
 
 document.getElementById('restart-btn').addEventListener('click', () => {
-  clearGameTimers();
+  cleanupTouch();
+  dragCard = null;
+  const flash = document.getElementById('flash');
+  clearTimeout(flash._t);
+  flash.style.opacity = '0';
+  cancelAnimationFrame(confettiFrame);
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   level = 1; score = 0; document.getElementById('sc').textContent = 0; buildLevel();
 });
+
+let confettiFrame;
 
 function launchConfetti() {
   const canvas = document.getElementById('confetti-canvas');
@@ -365,7 +402,7 @@ function launchConfetti() {
       ctx.fillStyle=p.c; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r); ctx.restore();
       p.y+=p.s; p.a+=p.spin;
     });
-    if (++frame < 260) requestAnimationFrame(draw);
+    if (++frame < 260) confettiFrame = requestAnimationFrame(draw);
     else ctx.clearRect(0,0,canvas.width,canvas.height);
   })();
 }

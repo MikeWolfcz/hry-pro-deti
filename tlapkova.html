@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hry pro děti">
-<title>Tlapková patrola — Barvy</title>
+<title>Tlapková patrola</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
@@ -332,13 +332,24 @@ function hexRgba(hex,a){
 // Audio
 const AudioCtx=window.AudioContext||window.webkitAudioContext;
 let actx=null;
-function getACtx(){if(!actx)actx=new AudioCtx();if(actx.state==='suspended')actx.resume();return actx;}
-function unlockAudio(){getACtx();}
-document.addEventListener('touchstart',unlockAudio,{once:true});
-document.addEventListener('mousedown',unlockAudio,{once:true});
+function getACtx() {
+  if (!AudioCtx) return null;
+  try {
+    if (!actx) actx = new AudioCtx();
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+    return actx;
+  } catch {
+    return null;
+  }
+}
+function unlockAudio() {
+  getACtx();
+}
+document.addEventListener('touchstart', unlockAudio, {once:true});
+document.addEventListener('mousedown', unlockAudio, {once:true});
 function playTones(freqs,type,vol){
   try{
-    const ctx=getACtx();if(ctx.state!=='running')return;
+    const ctx=getACtx();if (!ctx || ctx.state !== 'running')return;
     const t=ctx.currentTime;
     freqs.forEach(([freq,delay,dur])=>{
       const o=ctx.createOscillator(),g=ctx.createGain();
@@ -372,11 +383,17 @@ function clearGameTimers(){
   nextLevelTimer=null;
   msgTimer=null;
 }
-function shuffle(arr){return arr.sort(()=>Math.random()-0.5);}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 function updateMsg(){
   const m=document.getElementById('msg');
-  if(level<=10){
+  if(level<DOGS.length){
     const d=DOGS[level-1];
     m.innerHTML=`${d.emoji} <span style="color:${d.bg};-webkit-text-stroke:0.5px ${d.border}">${d.name}</span> — ${d.msg} Najdi správné místo! 🐾`;
   } else {
@@ -398,9 +415,7 @@ function buildLevel(){
   document.getElementById('progress-bar').style.width=((level-1)/10*100)+'%';
   updateMsg();
 
-  const nums=level<=10
-    ?Array.from({length:level},(_,i)=>i+1)
-    :Array.from({length:10},(_,i)=>i+1);
+  const nums = Array.from({length: level}, (_, i) => i + 1);
   const shuffled=shuffle([...nums]);
 
   shuffle([...nums]).forEach(n=>{
@@ -426,7 +441,11 @@ function buildLevel(){
     filled.textContent=d.emoji;
     slot.appendChild(filled);
 
-    slot.addEventListener('dragover',e=>{e.preventDefault();slot.classList.add('over');});
+    slot.addEventListener('dragover', e => {
+      if (!dragCard || slot.classList.contains('filled')) return;
+      e.preventDefault();
+      slot.classList.add('over');
+    });
     slot.addEventListener('dragleave',()=>slot.classList.remove('over'));
     slot.addEventListener('drop',e=>{e.preventDefault();handleDrop(slot);});
     document.getElementById('slots-area').appendChild(slot);
@@ -442,7 +461,17 @@ function buildLevel(){
     card.style.animationDelay=(i*0.07)+'s';
     card.innerHTML=`<span class="card-emoji">${d.emoji}</span><span class="card-name">${d.name.toUpperCase()}</span>`;
 
-    card.addEventListener('dragstart',()=>{unlockAudio();dragCard=card;card.classList.add('dragging');});
+    card.addEventListener('dragstart', e => {
+      if (touchId !== null || card.classList.contains('placed')) {
+        e.preventDefault();
+        return;
+      }
+      unlockAudio();
+      e.dataTransfer.setData('text/plain', card.dataset.num);
+      e.dataTransfer.effectAllowed = 'move';
+      dragCard = card;
+      card.classList.add('dragging');
+    });
     card.addEventListener('dragend',()=>{card.classList.remove('dragging');dragCard=null;});
     card.addEventListener('touchstart',onTouchStart,{passive:false});
     card.addEventListener('touchmove',onTouchMove,{passive:false});
@@ -455,6 +484,7 @@ function handleDrop(slot){slot.classList.remove('over');if(!dragCard)return;chec
 
 function checkPlace(card,slot){
   slot.classList.remove('over');
+  if (!card.isConnected || card.classList.contains('placed') || slot.classList.contains('filled')) return;
   if(card.dataset.num===slot.dataset.num){
     const n=parseInt(card.dataset.num),d=DOGS[n-1];
     slot.classList.add('filled');
@@ -488,19 +518,23 @@ function nextLevel(){
   level++;buildLevel();
 }
 
+let touchId = null;
+
 function cleanupTouch(){
+  touchId = null;
   if(ghostEl){ghostEl.remove();ghostEl=null;}
   if(touchCard){touchCard.classList.remove('dragging');touchCard=null;}
   document.querySelectorAll('.slot').forEach(s=>s.classList.remove('over'));
   document.querySelectorAll('.card.dragging').forEach(c=>c.classList.remove('dragging'));
 }
 
-function onTouchStart(e){
-  e.preventDefault();unlockAudio();
-  cleanupTouch(); // safety reset pokud předchozí touch neskončil čistě
-  touchCard=e.currentTarget;
-  if(touchCard.classList.contains('placed')) return; // ignoruj již umístěné karty
-  const t=e.touches[0];
+function onTouchStart(e) {
+  e.preventDefault();
+  if (touchId !== null || e.currentTarget.classList.contains('placed')) return;
+  const t = e.changedTouches[0];
+  touchId = t.identifier;
+  touchCard = e.currentTarget;
+  unlockAudio();
   ghostEl=document.createElement('div');
   const d=DOGS[parseInt(touchCard.dataset.num)-1];
   ghostEl.style.cssText=`position:fixed;width:${touchCard.offsetWidth}px;height:${touchCard.offsetHeight}px;border-radius:50%;opacity:0.9;z-index:9999;pointer-events:none;background:radial-gradient(circle at 35% 35%,${d.bg}ee,${d.border});border:4px solid ${hexRgba(d.border,0.6)};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,0.35);left:${t.clientX-touchCard.offsetWidth/2}px;top:${t.clientY-touchCard.offsetHeight/2}px;`;
@@ -509,42 +543,51 @@ function onTouchStart(e){
   touchCard.classList.add('dragging');
 }
 
-function onTouchMove(e){
-  e.preventDefault();if(!ghostEl||!touchCard)return;
-  const t=e.touches[0];
+function onTouchMove(e) {
+  e.preventDefault();
+  const t = Array.from(e.changedTouches).find(touch => touch.identifier === touchId);
+  if (!t || !ghostEl || !touchCard) return;
   ghostEl.style.left=(t.clientX-touchCard.offsetWidth/2)+'px';
   ghostEl.style.top=(t.clientY-touchCard.offsetHeight/2)+'px';
   document.querySelectorAll('.slot').forEach(s=>s.classList.remove('over'));
   const slot=document.elementsFromPoint(t.clientX,t.clientY).find(el=>el.classList&&el.classList.contains('slot'));
-  if(slot)slot.classList.add('over');
+  if (slot && !slot.classList.contains('filled')) slot.classList.add('over');
 }
 
-function onTouchEnd(e){
-  e.preventDefault();unlockAudio();
-  if(ghostEl){ghostEl.remove();ghostEl=null;}
-  if(!touchCard)return;
-  touchCard.classList.remove('dragging');
-  const t=e.changedTouches[0];
-  const slot=document.elementsFromPoint(t.clientX,t.clientY).find(el=>el.classList&&el.classList.contains('slot'));
-  document.querySelectorAll('.slot').forEach(s=>s.classList.remove('over'));
-  if(slot)checkPlace(touchCard,slot);
-  touchCard=null;
+function onTouchEnd(e) {
+  e.preventDefault();
+  const t = Array.from(e.changedTouches).find(touch => touch.identifier === touchId);
+  if (!t || !touchCard) return;
+  const card = touchCard;
+  const slot = document.elementFromPoint(t.clientX, t.clientY)?.closest('.slot');
+  cleanupTouch();
+  if (slot) checkPlace(card, slot);
 }
 
 // Přerušení touch (notifikace, přepnutí appu, atd.)
-document.addEventListener('touchcancel', cleanupTouch);
+document.addEventListener('touchcancel', e => {
+  if (Array.from(e.changedTouches).some(touch => touch.identifier === touchId)) cleanupTouch();
+});
 window.addEventListener('blur', cleanupTouch);
 
 document.getElementById('restart-btn').addEventListener('click',()=>{
-  clearGameTimers();
+  cleanupTouch();
+  dragCard = null;
+  const flash = document.getElementById('flash');
+  clearTimeout(flash._t);
+  flash.style.opacity = '0';
+  cancelAnimationFrame(confettiFrame);
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   level=1;score=0;document.getElementById('sc').textContent=0;buildLevel();
 });
+
+let confettiFrame;
 
 function launchConfetti(){
   const canvas=document.getElementById('confetti-canvas');
   const ctx=canvas.getContext('2d');
   canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-  const emojis=['🐾','🦴','⭐','🚒','🚔','🚁','🚤','🚜'];
   const cols=DOGS.map(d=>d.bg);
   const pieces=Array.from({length:180},()=>({
     x:Math.random()*canvas.width,
@@ -564,7 +607,7 @@ function launchConfetti(){
       ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();
       ctx.restore();p.y+=p.s;p.a+=p.spin;
     });
-    if(++frame<300)requestAnimationFrame(draw);
+    if(++frame<300)confettiFrame = requestAnimationFrame(draw);
     else ctx.clearRect(0,0,canvas.width,canvas.height);
   })();
 }

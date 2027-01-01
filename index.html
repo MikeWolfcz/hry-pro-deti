@@ -27,6 +27,7 @@ p  { font-size:15px; color:#888; margin-bottom:40px; text-align:center; }
 .games { display:flex; flex-direction:column; gap:18px; width:100%; max-width:360px; }
 .game-btn {
   display:flex; align-items:center; gap:18px;
+  color:inherit; text-decoration:none;
   background:#fff; border-radius:18px; padding:20px 24px;
   box-shadow:0 4px 20px rgba(0,0,0,0.08);
   border:2px solid transparent;
@@ -46,23 +47,20 @@ p  { font-size:15px; color:#888; margin-bottom:40px; text-align:center; }
 <h1>🎮 Hry pro děti</h1>
 <p>Vyber hru a začni hrát!</p>
 <div class="games">
-  <div class="game-btn gb1" onclick="go('barvy.html')">
+  <a class="game-btn gb1" href="barvy.html">
     <div class="icon">🎨</div>
     <div class="info"><h2>Barvy</h2><span>Přetáhni barvu na správné místo</span></div>
-  </div>
-  <div class="game-btn gb2" onclick="go('cisla.html')">
+  </a>
+  <a class="game-btn gb2" href="cisla.html">
     <div class="icon">🔢</div>
     <div class="info"><h2>Čísla</h2><span>Přetáhni číslo na správné místo</span></div>
-  </div>
-  <div class="game-btn gb3" onclick="go('tlapkova.html')">
+  </a>
+  <a class="game-btn gb3" href="tlapkova.html">
     <div class="icon">🐾</div>
     <div class="info"><h2>Tlapková patrola</h2><span>Přetáhni psíka na správné místo</span></div>
-  </div>
+  </a>
 </div>
 <script>
-function go(url) {
-  window.location.href = url;
-}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(function(){});
 }
