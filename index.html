@@ -15,21 +15,31 @@
 * { box-sizing: border-box; }
 body.menu {
   margin: 0;
-  padding: max(20px, env(safe-area-inset-top)) 14px max(30px, env(safe-area-inset-bottom));
+  padding: max(4svh, env(safe-area-inset-top)) 14px max(30px, env(safe-area-inset-bottom));
   display: grid;
-  place-items: center;
-  background: linear-gradient(#93e2ff, #d6f7ff 60%, #fff6cf);
+  place-items: start center;
+  background: linear-gradient(#68ceff, #bcefff);
+}
+.menu::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: min(100svh, 76vw);
+  background: url(meadow.webp) center bottom / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 35%);
+  pointer-events: none;
+  z-index: -1;
 }
 main { width: min(100%, 480px); }
-h1 { font-size: clamp(32px, 8vw, 46px); color: #42296d; margin: 0 0 28px; text-shadow: 0 4px white; }
+h1 { font-size: clamp(32px, 8vw, 46px); color: #42296d; margin: 0 0 3svh; text-shadow: 0 4px white; }
 h1::before, h1::after { content: "✦"; color: #ffad19; font-size: .65em; }
-nav { display: grid; gap: 22px; }
+nav { display: grid; gap: clamp(14px, 2.5svh, 22px); }
 .game-btn {
   display: grid;
   grid-template-columns: 26% 1fr auto;
   align-items: center;
   gap: 8px;
-  min-height: clamp(106px, 16svh, 142px);
+  min-height: clamp(78px, 13svh, 138px);
   border: 4px solid white;
   padding: 8px 14px 8px 4px;
   border-radius: 30px;
@@ -66,19 +76,21 @@ small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; }
   border-left: 14px solid #6440b3;
   border-right: 0;
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 620px) {
   main { width: min(100%, 760px); }
   nav { grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .game-btn { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 14px 4px; }
+  .game-btn { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 6px 4px; gap: 4px; }
+  .game-btn .buddy { font-size: 22px; }
+  .paw { font-size: 32px; }
   strong { font-size: 18px; }
   small { font-size: 12px; }
-  .play { width: 32px; }
+  .play { display: none; }
   h1 { margin-bottom: 12px; font-size: 28px; }
 }
 </style>
 </head>
-<body class="menu paint">
-<div class="scene" aria-hidden="true"></div>
+<body class="menu">
+
 <main>
   <h1>Hry pro děti</h1>
   <nav aria-label="Výběr hry">
