@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'hry-';
-const CACHE = CACHE_PREFIX + 'v12';
+const CACHE = CACHE_PREFIX + 'v13';
 const FILES = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const FILES = [
   './cisla.html',
   './tlapkova.html',
   './themes.css',
+  './rescue.webp',
+  './bay.webp',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
