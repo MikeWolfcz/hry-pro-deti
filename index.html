@@ -6,60 +6,99 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hry pro děti">
-<meta name="theme-color" content="#f8f9fa">
+<meta name="theme-color" content="#b7edff">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Hry pro děti</title>
+<link rel="stylesheet" href="themes.css">
 <style>
-* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-body {
-  font-family:Arial,sans-serif;
-  background:linear-gradient(135deg,#f8f9fa,#e9ecef);
-  min-height:100vh;
-  display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  padding:24px;
-  padding-top:max(24px, env(safe-area-inset-top));
-  padding-bottom:max(24px, env(safe-area-inset-bottom));
+* { box-sizing: border-box; }
+body.menu {
+  margin: 0;
+  padding: max(20px, env(safe-area-inset-top)) 14px max(30px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#93e2ff, #d6f7ff 60%, #fff6cf);
 }
-h1 { font-size:28px; font-weight:800; color:#333; margin-bottom:8px; text-align:center; }
-p  { font-size:15px; color:#888; margin-bottom:40px; text-align:center; }
-.games { display:flex; flex-direction:column; gap:18px; width:100%; max-width:360px; }
+main { width: min(100%, 480px); }
+h1 { font-size: clamp(32px, 8vw, 46px); color: #42296d; margin: 0 0 28px; text-shadow: 0 4px white; }
+h1::before, h1::after { content: "✦"; color: #ffad19; font-size: .65em; }
+nav { display: grid; gap: 22px; }
 .game-btn {
-  display:flex; align-items:center; gap:18px;
-  color:inherit; text-decoration:none;
-  background:#fff; border-radius:18px; padding:20px 24px;
-  box-shadow:0 4px 20px rgba(0,0,0,0.08);
-  border:2px solid transparent;
-  cursor:pointer; user-select:none;
-  transition:transform 0.12s;
+  display: grid;
+  grid-template-columns: 26% 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(106px, 16svh, 142px);
+  border: 4px solid white;
+  padding: 8px 14px 8px 4px;
+  border-radius: 30px;
+  box-shadow: 0 6px var(--base), 0 12px 16px #23246722;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .15s;
 }
-.game-btn:active { transform:scale(0.96); }
-.icon  { font-size:48px; line-height:1; }
-.info h2   { font-size:19px; font-weight:700; margin-bottom:4px; color:#333; }
-.info span { font-size:13px; color:#999; }
-.gb1 { border-color:#E63946; }
-.gb2 { border-color:#1565C0; }
-.gb3 { border-color:#E8311A; }
+.game-btn:active { transform: translateY(4px); }
+.game-btn:focus-visible { outline: 4px solid #402370; outline-offset: 6px; }
+.game-btn.paint { --base: #e7a34e; background: linear-gradient(115deg,#ffe389,#fff5cd); }
+.game-btn.space {
+  --base: #302565;
+  background: radial-gradient(circle,#ffffff69 1px, transparent 1.5px) 0 0/37px 43px, linear-gradient(115deg,#302570,#6851bc);
+}
+.paws { --base: #df7063; --ink: #802435; background: linear-gradient(115deg,#ffaba0,#ffe2ce); }
+.game-btn .buddy { justify-self: center; font-size: clamp(25px, 7vw, 36px); }
+.paw { justify-self: center; font-size: clamp(36px, 10vw, 52px); transform: rotate(-15deg); }
+strong { font-size: clamp(19px, 5.4vw, 28px); font-weight: 900; }
+small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; }
+.play {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 10vw, 46px);
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 4px #27124d29;
+}
+.play::after {
+  content: "";
+  margin-left: 4px;
+  border: 9px solid transparent;
+  border-left: 14px solid #6440b3;
+  border-right: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main { width: min(100%, 760px); }
+  nav { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .game-btn { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 14px 4px; }
+  strong { font-size: 18px; }
+  small { font-size: 12px; }
+  .play { width: 32px; }
+  h1 { margin-bottom: 12px; font-size: 28px; }
+}
 </style>
 </head>
-<body>
-<h1>🎮 Hry pro děti</h1>
-<p>Vyber hru a začni hrát!</p>
-<div class="games">
-  <a class="game-btn gb1" href="barvy.html">
-    <div class="icon">🎨</div>
-    <div class="info"><h2>Barvy</h2><span>Přetáhni barvu na správné místo</span></div>
-  </a>
-  <a class="game-btn gb2" href="cisla.html">
-    <div class="icon">🔢</div>
-    <div class="info"><h2>Čísla</h2><span>Přetáhni číslo na správné místo</span></div>
-  </a>
-  <a class="game-btn gb3" href="tlapkova.html">
-    <div class="icon">🐾</div>
-    <div class="info"><h2>Tlapková patrola</h2><span>Přetáhni psíka na správné místo</span></div>
-  </a>
-</div>
+<body class="menu paint">
+<div class="scene" aria-hidden="true"></div>
+<main>
+  <h1>Hry pro děti</h1>
+  <nav aria-label="Výběr hry">
+    <a class="game-btn paint" href="barvy.html">
+      <span class="buddy" aria-hidden="true"><i></i></span>
+      <strong>Barvy<small>Malířská dílna</small></strong>
+      <span class="play" aria-hidden="true"></span>
+    </a>
+    <a class="game-btn space" href="cisla.html">
+      <span class="buddy" aria-hidden="true"><i></i></span>
+      <strong>Čísla<small>Výlet do vesmíru</small></strong>
+      <span class="play" aria-hidden="true"></span>
+    </a>
+    <a class="game-btn paws" href="tlapkova.html">
+      <span class="paw" aria-hidden="true">🐾</span>
+      <strong>Tlapková patrola<small>Záchranná mise</small></strong>
+      <span class="play" aria-hidden="true"></span>
+    </a>
+  </nav>
+</main>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(function(){});

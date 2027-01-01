@@ -134,10 +134,28 @@ const COLORS = [
   {bg:'#85C1E9',border:'#1F618D',text:'#0d2b44'},
 ];
 
+// Closed contours avoid overlapping strokes from platform-dependent fonts.
+const digitPaths = [
+  'M21 2 Q40 2 40 30 Q40 58 21 58 Q2 58 2 30 Q2 2 21 2 Z M21 14 Q15 14 15 30 Q15 46 21 46 Q27 46 27 30 Q27 14 21 14 Z',
+  'M5 13 L19 3 H30 V45 H39 V57 H5 V45 H17 V19 L5 26 Z',
+  'M3 12 Q9 2 22 2 C42 2 46 22 32 35 L21 45 H40 V57 H2 V47 L22 27 C33 16 21 8 11 20 Z',
+  'M3 10 Q10 2 22 2 C42 2 44 22 33 29 C46 35 42 58 21 58 Q8 58 2 49 L10 41 C20 51 35 43 23 35 H14 V24 H22 C33 18 22 8 11 19 Z',
+  'M21 3 H35 V35 H41 V46 H35 V57 H23 V46 H1 V35 Z M23 19 L13 35 H23 Z',
+  'M5 3 H37 V15 H16 L15 23 C47 15 50 58 21 58 Q8 58 2 50 L10 41 C24 55 37 32 20 33 Q15 33 12 36 L3 32 Z',
+  'M37 6 L32 17 C23 11 16 14 14 26 C30 16 41 27 41 40 C41 64 1 67 1 33 C1 6 19 -4 37 6 Z M21 34 C12 34 12 47 21 47 C30 47 30 34 21 34 Z',
+  'M2 3 H40 V14 L20 57 H6 L26 15 H2 Z',
+  'M21 2 C40 2 45 20 33 29 C49 40 39 58 21 58 C3 58 -7 40 9 29 C-3 20 2 2 21 2 Z M21 13 C13 13 13 24 21 24 C29 24 29 13 21 13 Z M21 35 C12 35 12 47 21 47 C30 47 30 35 21 35 Z'
+];
+
 function digitSVG(n, color) {
-  return `<svg class="outline" viewBox="0 0 90 76" xmlns="http://www.w3.org/2000/svg">
-    <text x="45" y="61" text-anchor="middle" font-size="66" font-weight="900" fill="none" stroke="${color}" stroke-width="3" font-family="Arial Black, Arial, sans-serif">${n}</text>
-  </svg>`;
+  const paths = Array.from(String(n), (digit, index) => {
+    const shape = digit === '9' ? digitPaths[6] : digitPaths[digit];
+    const transform = digit === '9' ? 'rotate(180 21 30)' : 'translate(' + index * 47 + ' 0)';
+    return `<path d="${shape}" transform="${transform}"/>`;
+  });
+  const viewBox = n === 10 ? '-5 -4 99 68' : '-13 -4 68 68';
+  return `<svg class="outline" viewBox="${viewBox}" fill="none" stroke="${color}"
+    stroke-width="${n === 10 ? 3.5 : 2.5}" stroke-linejoin="round">${paths.join('')}</svg>`;
 }
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;

@@ -99,8 +99,8 @@ h1 {
   border-radius: 0 0 1em 1em;
   background: #312045;
 }
-.paint .buddy { border-radius: 60% 40% 50% 45% / 65% 60% 40% 35%; }
-.paint .buddy i {
+.paint:not(.menu) .buddy { border-radius: 60% 40% 50% 45% / 65% 60% 40% 35%; }
+.paint:not(.menu) .buddy i {
   position: absolute;
   left: -.32em;
   top: .25em;
