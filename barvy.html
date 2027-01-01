@@ -53,7 +53,7 @@ body { margin: 0; font-family: Arial, sans-serif; background: #f8f9fa; }
 @keyframes shake { 0%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} 100%{transform:translateX(0)} }
 #btn-row { text-align: center; margin-top: 14px; }
 button { padding: 8px 22px; border-radius: 8px; border: 1.5px solid #ccc; background: #fff; color: #333; font-size: 14px; cursor: pointer; }
-button:hover { background: #f0f0f0; }
+
 #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
 
 /* ===== RESPONSIVE + CENTROVÁNÍ ===== */
@@ -108,13 +108,16 @@ body { width: 100%; max-width: 720px; }
   -webkit-tap-highlight-color:transparent;
 }
 </style>
+<link rel="stylesheet" href="themes.css">
 </head>
-<body>
+<body class="paint">
+<div class="scene" aria-hidden="true"></div>
 <div id="game">
+  <h1><span class="buddy" aria-hidden="true"><i></i><span id="flash"></span></span>Malířská dílna</h1>
   <div id="header">
     <div id="level-info">Úroveň <span id="lv">1</span> / 10</div>
     <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
-    <div id="score-info">Správně: <span id="sc">0</span></div>
+    <div id="score-info">⭐ <span id="sc">0</span></div>
   </div>
   <div id="msg"></div>
   <div id="slots-area"></div>
@@ -230,7 +233,7 @@ function updateMsg() {
   m.style.color = '#333';
   if (level < 10) {
     const c = COLORS[level-1];
-    m.innerHTML = 'Přetáhni <span style="color:'+c.bg+';-webkit-text-stroke:0.5px '+c.border+';font-weight:800;">'+c.name+'</span> na správné místo!';
+    m.innerHTML = 'Najdi místo pro barvu <span style="color:'+c.bg+';-webkit-text-stroke:0.5px '+c.border+';font-weight:800;">'+c.name+'</span>!';
   } else {
     m.textContent = 'Poslední kolo! Přetáhni všechny barvy na správná místa.';
   }
@@ -431,15 +434,7 @@ function launchConfetti() {
 
 buildLevel();
 </script>
-<div id="flash" style="
-  position:fixed;top:50%;left:50%;
-  transform:translate(-50%,-50%) scale(0.8);
-  font-size:120px;line-height:1;
-  opacity:0;
-  transition:opacity 0.15s ease, transform 0.15s ease;
-  pointer-events:none;z-index:9998;
-  text-shadow:0 4px 24px rgba(0,0,0,0.18);
-"></div>
+
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(()=>{});

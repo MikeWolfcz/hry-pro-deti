@@ -1,11 +1,12 @@
 const CACHE_PREFIX = 'hry-';
-const CACHE = CACHE_PREFIX + 'v10';
+const CACHE = CACHE_PREFIX + 'v11';
 const FILES = [
   './',
   './index.html',
   './barvy.html',
   './cisla.html',
   './tlapkova.html',
+  './themes.css',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
